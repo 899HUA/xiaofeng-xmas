@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#a82424" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta property="og:title" content="《给小冯的圣诞惊喜》🎄" />
+  <meta property="og:description" content="来自老张的 16-bit 雪夜复古圣诞小游戏，点击开启专属圣诞夜！" />
+  <title>《给小冯的圣诞惊喜》</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="backdrop-snow" aria-hidden="true"></div>
+
+  <main class="console-shell" id="consoleShell" role="application" aria-label="复古圣诞掌机">
+    <!-- 掌机顶部细节条 -->
+    <div class="shell-top-groove">
+      <span class="top-tag">◀ XMAS EDITION ▶</span>
+      <span class="top-tag">NO. 0502</span>
+    </div>
+
+    <!-- 奶油白屏幕外框 -->
+    <section class="screen-bezel">
+      <div class="bezel-header">
+        <div class="power-indicator">
+          <span class="led-dot" id="powerLed"></span>
+          <span class="led-label">POWER</span>
+        </div>
+        <div class="bezel-lines" aria-hidden="true">
+          <span class="line-red"></span>
+          <span class="line-gold"></span>
+        </div>
+        <div class="bezel-status" id="bezelStatus">SNOWY NIGHT</div>
+      </div>
+
+      <!-- 游戏屏幕主视口 -->
+      <div class="screen-frame" id="screenFrame">
+        <canvas id="gameCanvas" width="280" height="360"></canvas>
+
+        <!-- 1. 开机封面覆盖层 -->
+        <div class="screen-overlay title-overlay" id="titleOverlay">
+          <div class="title-badge">★ 16-BIT WINTER SPECIAL ★</div>
+          <h1 class="game-title" id="titleText">给小冯的圣诞惊喜</h1>
+          <div class="game-subtitle" id="subtitleText">MERRY CHRISTMAS • 0502</div>
+          <div class="title-preview-icons" aria-hidden="true">
+            <canvas id="titleMiniCanvas" width="128" height="44"></canvas>
+          </div>
+          <button class="pixel-start-btn" id="startBtn" type="button">
+            ▶ PRESS START / 按 A 开始
+          </button>
+          <div class="title-footer">FROM 老张 TO 小冯</div>
+        </div>
+
+        <!-- 2. 4位数字暗号锁覆盖层 -->
+        <div class="screen-overlay passcode-overlay hidden" id="passcodeOverlay">
+          <div class="passcode-card">
+            <div class="passcode-icon">🔐</div>
+            <div class="passcode-title" id="passcodeTitle">输入专属圣诞暗号</div>
+            <div class="passcode-hint" id="passcodeHint">提示：我们的纪念日（4位数字）</div>
+
+            <div class="passcode-slots" id="passcodeSlots" aria-label="4位密码输入框">
+              <span class="slot" data-index="0"></span>
+              <span class="slot" data-index="1"></span>
+              <span class="slot" data-index="2"></span>
+              <span class="slot" data-index="3"></span>
+            </div>
+
+            <div class="passcode-feedback" id="passcodeFeedback"></div>
+
+            <div class="pixel-keypad" id="pixelKeypad">
+              <button type="button" class="key-btn" data-key="1">1</button>
+              <button type="button" class="key-btn" data-key="2">2</button>
+              <button type="button" class="key-btn" data-key="3">3</button>
+              <button type="button" class="key-btn" data-key="4">4</button>
+              <button type="button" class="key-btn" data-key="5">5</button>
+              <button type="button" class="key-btn" data-key="6">6</button>
+              <button type="button" class="key-btn" data-key="7">7</button>
+              <button type="button" class="key-btn" data-key="8">8</button>
+              <button type="button" class="key-btn" data-key="9">9</button>
+              <button type="button" class="key-btn key-fn" data-key="clear">清空</button>
+              <button type="button" class="key-btn" data-key="0">0</button>
+              <button type="button" class="key-btn key-fn" data-key="back">⌫</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. 轻提示条（游戏内HUD） -->
+        <div class="hud-bar hidden" id="hudBar">
+          <span class="hud-pill" id="hudGiftCount">🎁 0/3</span>
+          <span class="hud-pill" id="hudTreeStatus">🌲 未点亮</span>
+          <button class="hud-pill hud-btn" id="hudSoundBtn" type="button" title="切换音乐">🔊</button>
+        </div>
+
+        <div class="toast-banner hidden" id="toastBanner"></div>
+
+        <!-- 4. 经典 RPG 对话框 -->
+        <div class="rpg-dialogue hidden" id="dialogueBox">
+          <div class="dialogue-portrait-wrap">
+            <canvas id="portraitCanvas" width="40" height="40"></canvas>
+          </div>
+          <div class="dialogue-content">
+            <div class="dialogue-speaker" id="dialogueSpeaker">老张</div>
+            <div class="dialogue-text" id="dialogueText"></div>
+            <div class="dialogue-choices hidden" id="dialogueChoices"></div>
+          </div>
+          <span class="dialogue-next-arrow hidden" id="dialogueNextArrow">▼</span>
+        </div>
+
+        <!-- 5. 照片回忆卡片弹窗 -->
+        <div class="screen-modal hidden" id="photoModal">
+          <div class="modal-card polaroid-card">
+            <div class="modal-header">
+              <span class="modal-tag" id="photoModalTag">礼物 #1</span>
+              <button class="modal-close-btn" data-close-modal="photoModal" type="button">✕</button>
+            </div>
+            <div class="polaroid-frame" id="polaroidFrame" title="点击查看大图">
+              <img id="photoModalImg" src="" alt="回忆照片" />
+              <span class="zoom-hint">点击放大</span>
+            </div>
+            <div class="polaroid-title" id="photoModalTitle"></div>
+            <p class="polaroid-caption" id="photoModalCaption"></p>
+            <button class="pixel-action-btn" data-close-modal="photoModal" type="button">收进回忆口袋 (B)</button>
+          </div>
+        </div>
+
+        <!-- 6. 语音磁带播放器弹窗 -->
+        <div class="screen-modal hidden" id="voiceModal">
+          <div class="modal-card cassette-card">
+            <div class="modal-header">
+              <span class="modal-tag">📼 语音彩蛋</span>
+              <button class="modal-close-btn" data-close-modal="voiceModal" type="button">✕</button>
+            </div>
+
+            <div class="cassette-body" id="cassetteBody">
+              <div class="cassette-label">
+                <span class="cassette-side">SIDE A</span>
+                <span class="cassette-name" id="voiceTitle">来自老张的圣诞语音</span>
+              </div>
+              <div class="cassette-window">
+                <div class="reel reel-left" id="reelLeft"></div>
+                <div class="tape-strip"></div>
+                <div class="reel reel-right" id="reelRight"></div>
+              </div>
+            </div>
+
+            <p class="voice-subtitle" id="voiceSubtitle"></p>
+
+            <div class="voice-controls">
+              <button class="pixel-action-btn voice-play-btn" id="voicePlayBtn" type="button">▶ 播放语音</button>
+              <div class="voice-progress-wrap">
+                <div class="voice-progress-track" id="voiceProgressTrack">
+                  <div class="voice-progress-fill" id="voiceProgressFill"></div>
+                </div>
+                <div class="voice-time">
+                  <span id="voiceCurrentTime">0:00</span>
+                  <span id="voiceDuration">0:00</span>
+                </div>
+              </div>
+            </div>
+            <div class="voice-note" id="voiceNote"></div>
+          </div>
+        </div>
+
+        <!-- 7. 最终圣诞情书 + 合照弹窗 -->
+        <div class="screen-modal hidden" id="letterModal">
+          <div class="modal-card letter-card">
+            <div class="modal-header">
+              <span class="modal-tag">🎄 圣诞专属情书</span>
+              <button class="modal-close-btn" data-close-modal="letterModal" type="button">✕</button>
+            </div>
+
+            <div class="letter-scroll-area">
+              <div class="letter-photo-frame" id="letterPhotoFrame" title="点击放大合照">
+                <img id="letterPhotoImg" src="" alt="我们的合照" />
+                <div class="letter-photo-caption" id="letterPhotoCaption"></div>
+              </div>
+
+              <div class="letter-paper">
+                <div class="letter-heading" id="letterHeading">致小冯：</div>
+                <p class="letter-body" id="letterBody"></p>
+                <div class="letter-sign-row">
+                  <span class="letter-date" id="letterDate"></span>
+                  <span class="letter-signature" id="letterSignature">—— 老张</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="letter-footer-actions">
+              <button class="pixel-action-btn secondary-btn" id="letterVoiceBtn" type="button">📼 听听老张语音</button>
+              <button class="pixel-action-btn" id="letterBackBtn" type="button">✨ 回到雪夜看烟花</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bezel-brand" id="consoleBadge">MERRY BOY • 0502</div>
+    </section>
+
+    <!-- 掌机下半区：复古按键面板 -->
+    <section class="controls-deck">
+      <div class="controls-main-row">
+        <!-- 十字方向键 -->
+        <div class="dpad-cluster" aria-label="方向键">
+          <div class="dpad-base">
+            <button class="dpad-btn dpad-up" data-dir="up" type="button" aria-label="向上">▲</button>
+            <button class="dpad-btn dpad-right" data-dir="right" type="button" aria-label="向右">▶</button>
+            <button class="dpad-btn dpad-down" data-dir="down" type="button" aria-label="向下">▼</button>
+            <button class="dpad-btn dpad-left" data-dir="left" type="button" aria-label="向左">◀</button>
+            <div class="dpad-center" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <!-- A / B 复古圆键 -->
+        <div class="ab-cluster" aria-label="操作键">
+          <div class="ab-btn-wrap ab-b-wrap">
+            <button class="round-btn btn-b" id="btnB" type="button" aria-label="B键 返回或放烟花">B</button>
+            <span class="btn-caption">返回/烟花</span>
+          </div>
+          <div class="ab-btn-wrap ab-a-wrap">
+            <button class="round-btn btn-a" id="btnA" type="button" aria-label="A键 互动或确认">A</button>
+            <span class="btn-caption">互动/确认</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部功能键 + 扬声器格栅 -->
+      <div class="controls-bottom-row">
+        <div class="pill-buttons">
+          <div class="pill-wrap">
+            <button class="pill-btn" id="btnSelect" type="button" aria-label="音乐开关"></button>
+            <span>BGM</span>
+          </div>
+          <div class="pill-wrap">
+            <button class="pill-btn" id="btnStart" type="button" aria-label="打开情书或开始"></button>
+            <span>START</span>
+          </div>
+        </div>
+
+        <div class="speaker-grille" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+
+      <div class="desktop-hint">电脑支持：方向键 / WASD 移动 · 空格 / 回车 = A · Esc = B</div>
+    </section>
+  </main>
+
+  <!-- 点击照片放大的全屏灯箱 -->
+  <div class="lightbox hidden" id="photoLightbox" role="dialog" aria-modal="true">
+    <img id="lightboxImg" src="" alt="大图预览" />
+    <div class="lightbox-caption" id="lightboxCaption"></div>
+    <button class="lightbox-close" id="lightboxClose" type="button">轻点任意处关闭</button>
+  </div>
+
+  <!-- 语音播放器音频标签 -->
+  <audio id="voiceAudio" preload="metadata"></audio>
+
+  <script src="./config.js"></script>
+  <script src="./audio.js"></script>
+  <script src="./sprites.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>
